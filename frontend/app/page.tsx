@@ -785,7 +785,7 @@ export default function HomePage() {
             viewport={{ once: true }}
             className="relative rounded-3xl overflow-hidden bg-gradient-to-r from-red-600 to-red-700"
           >
-            <div className="absolute inset-0 bg-[url('/grid.svg')] opacity-10" />
+            <div className="absolute inset-0 opacity-10" />
             <div className="relative px-8 py-16 md:px-16 md:py-20 text-center">
               <motion.h2
                 initial={{ opacity: 0, y: 20 }}

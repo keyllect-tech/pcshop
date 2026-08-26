@@ -203,8 +203,8 @@ export default function ConfiguratorPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
       />
 
-      <div className="min-h-screen py-12 bg-black text-white" style={{ overflowX: 'hidden' }}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" style={{ overflowX: 'visible' }}>
+      <div className="min-h-screen py-12 bg-black text-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           
           {/* Header */}
           <div className="mb-10 text-center">
@@ -218,19 +218,15 @@ export default function ConfiguratorPage() {
             </p>
           </div>
 
-          <div className="grid lg:grid-cols-3 gap-8" style={{ overflowX: 'visible' }}>
+          <div className="grid lg:grid-cols-3 gap-8">
             
             {/* Steps & Selection area */}
-            <div className="lg:col-span-2 space-y-6" style={{ overflowX: 'visible' }}>
+            <div className="lg:col-span-2 space-y-6 min-w-0 w-full overflow-hidden">
               
               {/* Stepper Navigation */}
               <div
-                className="flex gap-2 pb-2 scrollbar-none"
-                style={{
-                  overflowX: 'auto',
-                  WebkitOverflowScrolling: 'touch',
-                  scrollSnapType: 'x mandatory',
-                }}
+                className="flex gap-2 pb-2 overflow-x-auto scrollbar-none snap-x snap-mandatory w-full"
+                style={{ WebkitOverflowScrolling: 'touch' }}
               >
                 {steps.map((step) => {
                   const Icon = step.icon;
@@ -242,7 +238,7 @@ export default function ConfiguratorPage() {
                       key={step.id}
                       onClick={() => setActiveStep(step.id)}
                       style={{ scrollSnapAlign: 'start' }}
-                      className={`flex items-center gap-3 px-4 py-3 rounded-xl border text-sm font-medium transition-all flex-shrink-0 min-h-[48px] touch-manipulation ${
+                      className={`flex items-center gap-3 px-4 py-3 rounded-xl border text-sm font-medium transition-all flex-shrink-0 min-h-[48px] touch-manipulation snap-start ${
                         isActive 
                           ? 'border-red-500 bg-red-500/10 text-white' 
                           : isSelected 

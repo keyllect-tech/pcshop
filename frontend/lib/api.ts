@@ -200,7 +200,8 @@ export const getImageUrl = (url?: string | null, categorySlug?: string, productN
   }
   
   if (url.startsWith('http://') || url.startsWith('https://')) {
-    if (url.includes('/media/') && (url.includes('storepcshop.uz') || url.includes('pcshop.uz'))) {
+    // Force all media URLs from any backend (local or old koyeb) to use the active BACKEND_MEDIA_ORIGIN
+    if (url.includes('/media/')) {
       const mediaPath = url.substring(url.indexOf('/media/'));
       return `${BACKEND_MEDIA_ORIGIN}${mediaPath}`;
     }

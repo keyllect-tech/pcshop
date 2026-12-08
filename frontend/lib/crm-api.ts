@@ -15,32 +15,54 @@ type CatalogRow = {
   specifications: Record<string, string>;
 };
 
-async function loadCatalog(): Promise<{ products: Product[]; categories: Category[] }> {
-  const products: Product[] = [];
-  const categories = new Map<number, Category>();
+async function fetchCatalogPages<Row>(endpoint: URL): Promise<Row[]> {
+  const rows: Row[] = [];
   for (let page = 1; ; page += 1) {
-    const url = new URL(crmCatalogUrl!);
-    url.searchParams.set('page', String(page));
-    const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+    endpoint.searchParams.set('page', String(page));
+    const response = await fetch(endpoint, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
     if (!response.ok) throw new Error('CRM catalog is temporarily unavailable');
-    const data: { results: CatalogRow[]; next: string | null } = await response.json();
-    for (const row of data.results) {
-      const categorySlug = row.category_id ? 'crm-category-' + row.category_id : undefined;
-      if (row.category_id && categorySlug && row.category) {
-        categories.set(row.category_id, {
-          id: row.category_id, slug: categorySlug, name_ru: row.category, name_uz: row.category,
-        });
-      }
-      products.push({
-        id: row.id, slug: 'crm-product-' + row.id, category_id: row.category_id ?? 0, category_slug: categorySlug,
-        name_ru: row.name, name_uz: row.name, description_ru: row.description, description_uz: row.description,
-        price: Number(row.unit_price), currency: row.currency, old_price: null, stock: row.available_stock,
-        specs: row.specifications, images: row.images, is_featured: false, is_new: false,
-        is_weekly_offer: false, warranty_months: 0, brand: '', created_at: '',
-      });
-    }
-    if (!data.next) return { products, categories: Array.from(categories.values()) };
+    const data: { results: Row[]; next: string | null } = await response.json();
+    rows.push(...data.results);
+    if (!data.next) return rows;
   }
+}
+
+export function categoryBranch(categories: Category[], root: number): Set<number> {
+  const children = new Map<number, number[]>();
+  for (const category of categories) {
+    if (category.parent == null) continue;
+    const siblings = children.get(category.parent) ?? [];
+    siblings.push(category.id);
+    children.set(category.parent, siblings);
+  }
+  const included = new Set<number>();
+  const pending = [root];
+  while (pending.length) {
+    const id = pending.pop()!;
+    if (included.has(id)) continue;
+    included.add(id);
+    pending.push(...(children.get(id) ?? []));
+  }
+  return included;
+}
+
+async function loadCatalog(): Promise<{ products: Product[]; categories: Category[] }> {
+  const [rows, allCategories] = await Promise.all([
+    fetchCatalogPages<CatalogRow>(new URL(crmCatalogUrl!)),
+    fetchCatalogPages<{ id: number; name: string; parent: number | null }>(new URL('../categories/', crmCatalogUrl!)),
+  ]);
+  const categories = allCategories.map(row => ({
+    id: row.id, parent: row.parent, slug: 'crm-category-' + row.id, name_ru: row.name, name_uz: row.name,
+  }));
+  const products: Product[] = rows.map(row => ({
+    id: row.id, slug: 'crm-product-' + row.id, category_id: row.category_id ?? 0,
+    category_slug: row.category_id ? 'crm-category-' + row.category_id : undefined,
+    name_ru: row.name, name_uz: row.name, description_ru: row.description, description_uz: row.description,
+    price: Number(row.unit_price), currency: row.currency, old_price: null, stock: row.available_stock,
+    specs: row.specifications, images: row.images, is_featured: false, is_new: false,
+    is_weekly_offer: false, warranty_months: 0, brand: '', created_at: '',
+  }));
+  return { products, categories };
 }
 
 let inFlight: ReturnType<typeof loadCatalog> | undefined;

@@ -1,4 +1,6 @@
 'use client';
+import { categoryBranch } from '@/lib/crm-api';
+import type { Category } from '@/lib/api';
 
 import { useState, useEffect, useMemo } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -38,12 +40,7 @@ interface Product {
   created_at: string;
 }
 
-interface Category {
-  id: number;
-  name_ru: string;
-  name_uz: string;
-  slug: string;
-}
+
 
 const sortOptions = [
   { value: 'newest', key: 'byNew' },
@@ -98,6 +95,22 @@ export default function CatalogPage() {
   }, [products]);
 
   // Filter and sort products
+  const categoryLinks = useMemo(() => {
+    const byId = new Map(categories.map(category => [category.id, category]));
+    return categories.map(category => {
+      const name = (item: Category) => language === 'ru' ? item.name_ru : item.name_uz;
+      const names = [name(category)];
+      const visited = new Set([category.id]);
+      let parent = byId.get(category.parent ?? 0);
+      while (parent && !visited.has(parent.id)) {
+        visited.add(parent.id);
+        names.unshift(name(parent));
+        parent = byId.get(parent.parent ?? 0);
+      }
+      return { category, label: names.join(' / ') };
+    }).sort((a, b) => a.label.localeCompare(b.label, language));
+  }, [categories, language]);
+
   const filteredProducts = useMemo(() => {
     let result = [...products];
 
@@ -105,11 +118,8 @@ export default function CatalogPage() {
     if (selectedCategory) {
       const cat = categories.find(c => c.slug === selectedCategory || String(c.id) === selectedCategory);
       if (cat) {
-        // Category found — filter strictly
-        result = result.filter(p =>
-          p.category_id === cat.id ||
-          p.category_slug === cat.slug
-        );
+        const branch = categoryBranch(categories, cat.id);
+        result = result.filter(p => branch.has(p.category_id) || p.category_slug === cat.slug);
       } else if (categories.length > 0) {
         // Category slug not in DB — try matching by category_slug field directly
         const directMatch = result.filter(p => p.category_slug === selectedCategory);
@@ -564,7 +574,7 @@ export default function CatalogPage() {
                     >
                       {language === 'ru' ? 'Все категории' : 'Barcha kategoriyalar'}
                     </button>
-                    {categories.map((cat) => (
+                    {categoryLinks.map(({ category: cat, label }) => (
                       <button
                         key={cat.id}
                         onClick={() => handleCategoryChange(cat.slug)}
@@ -574,7 +584,7 @@ export default function CatalogPage() {
                             : 'text-gray-400 hover:text-white hover:bg-white/5'
                         }`}
                       >
-                        {language === 'ru' ? cat.name_ru : cat.name_uz}
+                        {label}
                       </button>
                     ))}
                   </div>

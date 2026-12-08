@@ -1,4 +1,4 @@
-import { crmCatalogUrl, getCrmCatalog } from './crm-api';
+import { categoryBranch, crmCatalogUrl, getCrmCatalog } from './crm-api';
 
 let rawBaseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://relative-tyne-dus-23fc21cf.koyeb.app/api';
 
@@ -18,6 +18,7 @@ export const BASE_URL = rawBaseUrl;
 
 export interface Category {
   id: number;
+  parent?: number | null;
   name_ru: string;
   name_uz: string;
   slug: string;
@@ -343,10 +344,12 @@ export async function getCategories(): Promise<Category[]> {
 
 export async function getProducts(options?: { category_slug?: string; limit?: number }): Promise<Product[]> {
   if (crmCatalogUrl) {
-    const { products } = await getCrmCatalog();
-    const filtered = options?.category_slug
-      ? products.filter(product => product.category_slug === options.category_slug)
-      : products;
+    const { products, categories } = await getCrmCatalog();
+    const selected = categories.find(category => category.slug === options?.category_slug);
+    const branch = selected ? categoryBranch(categories, selected.id) : undefined;
+    const filtered = branch
+      ? products.filter(product => branch.has(product.category_id))
+      : options?.category_slug ? products.filter(product => product.category_slug === options.category_slug) : products;
     return options?.limit ? filtered.slice(0, options.limit) : filtered;
   }
 

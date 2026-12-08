@@ -560,7 +560,7 @@ export default function CatalogPage() {
                     <span className="group-hover:text-red-500 transition-colors">{t.nav.catalog}</span>
                     <ChevronDown className={`w-4 h-4 text-gray-400 group-hover:text-white transition-transform duration-300 ${isCategoriesExpanded ? 'rotate-180' : ''}`} />
                   </button>
-                  <div className={`space-y-1 mt-2 overflow-hidden transition-all duration-300 ${isCategoriesExpanded ? 'max-h-[1000px] opacity-100' : 'max-h-0 opacity-0 pointer-events-none'}`}>
+                  <div className={`space-y-1 mt-2 transition-all duration-300 ${isCategoriesExpanded ? 'max-h-[65vh] overflow-y-auto opacity-100' : 'max-h-0 overflow-hidden opacity-0 pointer-events-none'}`}>
                     <button
                       onClick={() => {
                         handleCategoryChange('');

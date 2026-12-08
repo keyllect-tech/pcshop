@@ -124,8 +124,8 @@ function ProductCard({ product, index }: { product: any; index: number }) {
   const name = language === 'ru' ? product.name_ru : product.name_uz;
   const isInCompare = compareItems.includes(product.id);
 
-  const formatPrice = (price: number) => {
-    return price.toLocaleString('ru-RU') + ' ' + t.currency;
+  const formatPrice = (price: number, currency?: 'UZS' | 'USD') => {
+    return price.toLocaleString('ru-RU') + ' ' + (currency === 'USD' ? 'USD' : t.currency);
   };
 
   const discount = product.old_price
@@ -210,7 +210,7 @@ function ProductCard({ product, index }: { product: any; index: number }) {
             <div className="flex items-end justify-between">
               <div>
                 <p className="text-lg font-bold text-red-500">
-                  {formatPrice(product.price)}
+                  {formatPrice(product.price, product.currency)}
                   {product.price_usd && (
                     <span className="text-xs text-gray-400 font-normal block">
                       ~ {Number(product.price_usd).toLocaleString('en-US')} $
@@ -218,7 +218,7 @@ function ProductCard({ product, index }: { product: any; index: number }) {
                   )}
                 </p>
                 {product.old_price && (
-                  <p className="text-sm text-gray-500 line-through">{formatPrice(product.old_price)}</p>
+                  <p className="text-sm text-gray-500 line-through">{formatPrice(product.old_price, product.currency)}</p>
                 )}
               </div>
 
@@ -232,6 +232,7 @@ function ProductCard({ product, index }: { product: any; index: number }) {
                     name_ru: product.name_ru,
                     name_uz: product.name_uz,
                     price: product.price,
+                    currency: product.currency,
                     image: getImageUrl(product.images?.[0] || ''),
                     slug: product.slug,
                   });
@@ -306,10 +307,10 @@ export default function HomePage() {
   const heroOpacity = useTransform(scrollYProgress, [0, 1], [1, 0]);
 
   useEffect(() => {
-    getCategories().then(setCategories);
+    getCategories().then(setCategories).catch(() => setCategories([]));
     getProducts().then((data) => {
       setAllProducts(data || []);
-    });
+    }).catch(() => setAllProducts([]));
   }, []);
 
   useEffect(() => {

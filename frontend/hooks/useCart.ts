@@ -2,12 +2,14 @@
 
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { crmCatalogUrl } from '@/lib/crm-api';
 
 export interface CartItem {
   id: number;
   name_ru: string;
   name_uz: string;
   price: number;
+  currency?: 'UZS' | 'USD';
   quantity: number;
   image: string;
   slug?: string;
@@ -87,7 +89,7 @@ export const useCart = create<CartStore>()(
       clearCompare: () => set({ compareItems: [] }),
     }),
     {
-      name: 'pcshop-cart',
+      name: crmCatalogUrl ? 'pcshop-crm-cart' : 'pcshop-cart',
     }
   )
 );

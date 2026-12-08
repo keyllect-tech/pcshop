@@ -8,6 +8,7 @@ import { Minus, Plus, X, ShoppingCart, ArrowRight, Send } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage';
 import { useCart, CartItem } from '@/hooks/useCart';
 import { BASE_URL } from '@/lib/api';
+import { checkoutCrm, crmCatalogUrl } from '@/lib/crm-api';
 
 
 export default function CartPage() {
@@ -23,6 +24,8 @@ export default function CartPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [orderSuccess, setOrderSuccess] = useState(false);
   const [nativeRedirectUrl, setNativeRedirectUrl] = useState('');
+  const [checkoutAttempt, setCheckoutAttempt] = useState<{ snapshot: string; key: string } | null>(null);
+  const [crmOrderNumber, setCrmOrderNumber] = useState('');
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -37,9 +40,11 @@ export default function CartPage() {
     );
   }
 
-  const formatPrice = (price: number) => {
-    return price.toLocaleString('ru-RU') + ' ' + t.currency;
-  };
+  const currencies = new Set(items.map(item => item.currency ?? 'UZS'));
+  const mixedCurrencies = currencies.size > 1;
+  const formatPrice = (price: number, currency = items[0]?.currency ?? 'UZS') =>
+    price.toLocaleString('ru-RU') + ' ' + (currency === 'USD' ? 'USD' : t.currency);
+  const formattedTotal = mixedCurrencies ? '—' : formatPrice(getTotal());
 
   const handleCheckoutSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -51,9 +56,21 @@ export default function CartPage() {
       return;
     }
 
+    if (isSubmitting || mixedCurrencies) return;
     setIsSubmitting(true);
 
     try {
+      if (crmCatalogUrl) {
+        const values = { ...formData, items: items.map(item => ({ product: item.id, quantity: item.quantity })) };
+        const snapshot = JSON.stringify(values);
+        const attempt = checkoutAttempt?.snapshot === snapshot ? checkoutAttempt : { snapshot, key: crypto.randomUUID() };
+        setCheckoutAttempt(attempt);
+        setCrmOrderNumber(await checkoutCrm(values, attempt.key));
+        setOrderSuccess(true);
+        clearCart();
+        return;
+      }
+
       // 1. Save order to Django REST API
       const combinedComment = [
         formData.address ? `Адрес доставки: ${formData.address}` : '',
@@ -187,9 +204,9 @@ export default function CartPage() {
               <div className="w-24 h-24 mx-auto mb-6 rounded-full bg-green-500/10 flex items-center justify-center">
                 <Send className="w-10 h-10 text-green-500" />
               </div>
-              <h2 className="text-2xl font-bold text-white mb-4">{t.checkout.success}</h2>
+              <h2 className="text-2xl font-bold text-white mb-4">{t.checkout.success}</h2>{crmOrderNumber && <p className="mb-4 text-white">{crmOrderNumber}</p>}
               <p className="text-gray-400 mb-8">
-                {language === 'ru'
+                {crmOrderNumber ? (language === 'ru' ? 'Мы свяжемся с вами для подтверждения.' : 'Tasdiqlash uchun siz bilan bog‘lanamiz.') : language === 'ru'
                   ? 'Мы скоро с вами свяжемся. Если приложение Telegram не открылось автоматически, нажмите кнопку ниже:'
                   : "Tez orada siz bilan bog'lanamiz. Agar Telegram ilovasi avtomatik ravishda ochilmagan bo'lsa, quyidagi tugmani bosing:"}
               </p>
@@ -246,7 +263,7 @@ export default function CartPage() {
                             </h3>
                           </Link>
                           <p className="text-base sm:text-lg font-bold text-red-500 mt-1 sm:mt-2">
-                            {formatPrice(item.price)}
+                            {formatPrice(item.price, item.currency)}
                           </p>
                         </div>
                       </div>
@@ -300,13 +317,14 @@ export default function CartPage() {
                         </div>
                         <div className="flex justify-between text-lg sm:text-xl font-bold flex-wrap gap-2">
                           <span className="text-white">{t.cart.total}:</span>
-                          <span className="text-red-500">{formatPrice(getTotal())}</span>
+                          <span className="text-red-500">{formattedTotal}</span>
                         </div>
                       </div>
 
                       <motion.button
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
+                        disabled={mixedCurrencies}
                         onClick={() => setShowCheckout(true)}
                         className="w-full btn-primary flex items-center justify-center gap-2"
                       >
@@ -314,6 +332,9 @@ export default function CartPage() {
                         <ArrowRight className="w-4 h-4" />
                       </motion.button>
 
+                      {mixedCurrencies && <p role="alert" className="mt-3 text-sm text-red-400">
+                        {language === 'ru' ? 'Оформите товары в USD и UZS отдельными заказами.' : 'USD va UZS mahsulotlari uchun alohida buyurtma bering.'}
+                      </p>}
                       <Link href="/catalog">
                         <button className="w-full mt-3 btn-secondary">
                           {t.cart.continue}
@@ -333,6 +354,7 @@ export default function CartPage() {
                         <input
                           type="text"
                           required
+                          id="checkout-name"
                           value={formData.name}
                           onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                           className="w-full px-4 py-2.5 rounded-lg bg-neutral-800 border border-gray-700 text-white placeholder-gray-500 focus:border-red-500 focus:outline-none"
@@ -347,6 +369,7 @@ export default function CartPage() {
                           type="text"
                           required
                           maxLength={13}
+                          id="checkout-phone"
                           value={formData.phone}
                           onChange={(e) => {
                             let val = e.target.value;
@@ -380,6 +403,7 @@ export default function CartPage() {
                         </label>
                         <textarea
                           required
+                          id="checkout-address"
                           value={formData.address}
                           onChange={(e) => setFormData({ ...formData, address: e.target.value })}
                           rows={2}
@@ -402,7 +426,7 @@ export default function CartPage() {
                       <div className="pt-2">
                         <div className="flex justify-between text-base font-bold mb-4">
                           <span className="text-white">{t.cart.total}:</span>
-                          <span className="text-red-500">{formatPrice(getTotal())}</span>
+                          <span className="text-red-500">{formattedTotal}</span>
                         </div>
 
                         <div className="space-y-2">
@@ -410,7 +434,7 @@ export default function CartPage() {
                             whileHover={{ scale: 1.02 }}
                             whileTap={{ scale: 0.98 }}
                             type="submit"
-                            disabled={isSubmitting}
+                            disabled={isSubmitting || mixedCurrencies}
                             className="w-full btn-primary flex items-center justify-center gap-2 disabled:opacity-50"
                           >
                             {isSubmitting ? (

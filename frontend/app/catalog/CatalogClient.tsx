@@ -15,6 +15,7 @@ import { getCategories, getProducts, getImageUrl, getCategoryFallbackImage } fro
 
 
 interface Product {
+  currency?: 'UZS' | 'USD';
   id: number;
   category_id: number;
   category_slug?: string;
@@ -249,8 +250,8 @@ export default function CatalogPage() {
     }
   }, [selectedCategory, categories, language]);
 
-  const formatPrice = (price: number) => {
-    return price.toLocaleString('ru-RU') + ' ' + t.currency;
+  const formatPrice = (price: number, currency?: 'UZS' | 'USD') => {
+    return price.toLocaleString('ru-RU') + ' ' + (currency === 'USD' ? 'USD' : t.currency);
   };
 
   const handleCategoryChange = (slug: string) => {
@@ -376,7 +377,7 @@ export default function CatalogPage() {
             <div className={`flex items-end justify-between ${viewMode === 'list' ? 'mt-auto pt-4' : ''}`}>
               <div>
                 <p className="text-lg font-bold text-red-500">
-                  {formatPrice(product.price)}
+                  {formatPrice(product.price, product.currency)}
                   {product.price_usd && (
                     <span className="text-xs text-gray-400 font-normal block">
                       ~ {Number(product.price_usd).toLocaleString('en-US')} $
@@ -384,13 +385,15 @@ export default function CatalogPage() {
                   )}
                 </p>
                 {product.old_price && (
-                  <p className="text-sm text-gray-500 line-through">{formatPrice(product.old_price)}</p>
+                  <p className="text-sm text-gray-500 line-through">{formatPrice(product.old_price, product.currency)}</p>
                 )}
               </div>
 
               <motion.button
                 whileHover={{ scale: 1.1 }}
                 whileTap={{ scale: 0.9 }}
+                aria-label={language === 'ru' ? 'Добавить в корзину' : 'Savatga qo‘shish'}
+                disabled={product.stock <= 0}
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
@@ -399,6 +402,7 @@ export default function CatalogPage() {
                     name_ru: product.name_ru,
                     name_uz: product.name_uz,
                     price: product.price,
+                    currency: product.currency,
                     image: product.images?.[0] || '',
                     slug: product.slug,
                   });

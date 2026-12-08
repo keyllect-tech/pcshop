@@ -1,6 +1,11 @@
 const fs = require('fs');
 const path = require('path');
 
+if (process.env.NEXT_PUBLIC_CRM_CATALOG_URL !== '') {
+  console.log('[Prebuild] The CRM storefront reads the live catalog.');
+  process.exit(0);
+}
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://relative-tyne-dus-23fc21cf.koyeb.app/api';
 
 // Clean URL

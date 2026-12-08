@@ -1,3 +1,5 @@
+import { crmCatalogUrl, getCrmCatalog } from './crm-api';
+
 let rawBaseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://relative-tyne-dus-23fc21cf.koyeb.app/api';
 
 if (rawBaseUrl.endsWith('/')) {
@@ -33,6 +35,7 @@ export interface Product {
   description_ru: string;
   description_uz: string;
   price: number;
+  currency?: 'UZS' | 'USD';
   old_price: number | null;
   stock: number;
   specs: Record<string, string>;
@@ -269,6 +272,8 @@ function parseProductsData(data: any[]): Product[] {
 }
 
 export async function getCategories(): Promise<Category[]> {
+  if (crmCatalogUrl) return (await getCrmCatalog()).categories;
+
   const isServer = typeof window === 'undefined';
   const now = Date.now();
 
@@ -337,6 +342,14 @@ export async function getCategories(): Promise<Category[]> {
 }
 
 export async function getProducts(options?: { category_slug?: string; limit?: number }): Promise<Product[]> {
+  if (crmCatalogUrl) {
+    const { products } = await getCrmCatalog();
+    const filtered = options?.category_slug
+      ? products.filter(product => product.category_slug === options.category_slug)
+      : products;
+    return options?.limit ? filtered.slice(0, options.limit) : filtered;
+  }
+
   const isServer = typeof window === 'undefined';
   const now = Date.now();
 

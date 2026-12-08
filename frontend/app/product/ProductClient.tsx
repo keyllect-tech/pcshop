@@ -14,6 +14,7 @@ import { useCart } from '@/hooks/useCart';
 import { getProductBySlug, getSimilarProducts, getReviews, getImageUrl, getCategoryFallbackImage } from '@/lib/api';
 
 interface Product {
+  currency?: 'UZS' | 'USD';
   id: number;
   category_id: number;
   category_slug?: string;
@@ -106,8 +107,8 @@ export default function ProductPage({ overrideSlug }: { overrideSlug?: string })
     }
   }, [product, language]);
 
-  const formatPrice = (price: number) => {
-    return price.toLocaleString('ru-RU') + ' ' + t.currency;
+  const formatPrice = (price: number, currency?: 'UZS' | 'USD') => {
+    return price.toLocaleString('ru-RU') + ' ' + (currency === 'USD' ? 'USD' : t.currency);
   };
 
   const discount = product?.old_price
@@ -122,6 +123,7 @@ export default function ProductPage({ overrideSlug }: { overrideSlug?: string })
         name_ru: product.name_ru,
         name_uz: product.name_uz,
         price: product.price,
+        currency: product.currency,
         image: product.images?.[0] || '',
         slug: product.slug,
       });
@@ -303,11 +305,11 @@ export default function ProductPage({ overrideSlug }: { overrideSlug?: string })
               <div className="flex flex-col gap-1 mb-6">
                 <div className="flex items-end gap-4">
                   <span className="text-3xl md:text-4xl font-bold text-red-500">
-                    {formatPrice(product.price)}
+                    {formatPrice(product.price, product.currency)}
                   </span>
                   {product.old_price && (
                     <span className="text-xl text-gray-500 line-through">
-                      {formatPrice(product.old_price)}
+                      {formatPrice(product.old_price, product.currency)}
                     </span>
                   )}
                 </div>
@@ -624,8 +626,8 @@ function SimilarProductCard({ product, index }: { product: Product; index: numbe
     ? Math.round((1 - product.price / product.old_price) * 100)
     : 0;
 
-  const formatPrice = (price: number) => {
-    return price.toLocaleString('ru-RU') + ' ' + t.currency;
+  const formatPrice = (price: number, currency?: 'UZS' | 'USD') => {
+    return price.toLocaleString('ru-RU') + ' ' + (currency === 'USD' ? 'USD' : t.currency);
   };
 
   return (
@@ -660,7 +662,7 @@ function SimilarProductCard({ product, index }: { product: Product; index: numbe
             <h3 className="text-sm text-white line-clamp-2 group-hover:text-red-500 transition-colors mb-2">
               {name}
             </h3>
-            <p className="text-sm font-bold text-red-500">{formatPrice(product.price)}</p>
+            <p className="text-sm font-bold text-red-500">{formatPrice(product.price, product.currency)}</p>
           </div>
         </div>
       </Link>

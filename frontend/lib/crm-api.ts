@@ -64,4 +64,3 @@ export async function checkoutCrm(
   if (!data.number) throw new Error('The CRM order number is missing');
   return data.number;
 }
-

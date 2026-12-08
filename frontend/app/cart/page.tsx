@@ -8,12 +8,12 @@ import { Minus, Plus, X, ShoppingCart, ArrowRight, Send } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage';
 import { useCart, CartItem } from '@/hooks/useCart';
 import { BASE_URL } from '@/lib/api';
-import { checkoutCrm, crmCatalogUrl } from '@/lib/crm-api';
+import { CartPriceChangedError, checkoutCrm, crmCatalogUrl, getCrmCatalog } from '@/lib/crm-api';
 
 
 export default function CartPage() {
   const { t, language } = useLanguage();
-  const { items, updateQuantity, removeItem, getTotal, clearCart } = useCart();
+  const { items, updateQuantity, removeItem, getTotal, clearCart, refreshPricing } = useCart();
   const [showCheckout, setShowCheckout] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
@@ -61,7 +61,15 @@ export default function CartPage() {
 
     try {
       if (crmCatalogUrl) {
-        const values = { ...formData, items: items.map(item => ({ product: item.id, quantity: item.quantity })) };
+        const values = {
+          ...formData,
+          items: items.map(item => ({
+            product: item.id,
+            quantity: item.quantity,
+            expected_unit_price: item.price.toFixed(2),
+            expected_currency: item.currency ?? 'UZS' as const,
+          })),
+        };
         const snapshot = JSON.stringify(values);
         const attempt = checkoutAttempt?.snapshot === snapshot ? checkoutAttempt : { snapshot, key: crypto.randomUUID() };
         setCheckoutAttempt(attempt);
@@ -157,6 +165,23 @@ export default function CartPage() {
       setOrderSuccess(true);
       clearCart();
     } catch (error) {
+      if (error instanceof CartPriceChangedError) {
+        setCheckoutAttempt(null);
+        try {
+          const { products } = await getCrmCatalog();
+          refreshPricing(products);
+          alert(language === 'ru'
+            ? 'Цена изменилась. Проверьте обновлённую сумму и подтвердите заказ повторно.'
+            : 'Narx o‘zgardi. Yangi summani tekshirib, buyurtmani qayta tasdiqlang.'
+          );
+        } catch {
+          alert(language === 'ru'
+            ? 'Цена изменилась, но корзину не удалось обновить. Повторите попытку позже.'
+            : 'Narx o‘zgardi, ammo savat yangilanmadi. Keyinroq qayta urinib ko‘ring.'
+          );
+        }
+        return;
+      }
       console.error('Error submitting order:', error);
       alert(language === 'ru' 
         ? 'Произошла ошибка при оформлении заказа. Пожалуйста, попробуйте еще раз.' 

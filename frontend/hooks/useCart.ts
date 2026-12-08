@@ -20,6 +20,7 @@ interface CartStore {
   addItem: (item: Omit<CartItem, 'quantity'>) => void;
   removeItem: (id: number) => void;
   updateQuantity: (id: number, quantity: number) => void;
+  refreshPricing: (products: Pick<CartItem, 'id' | 'price' | 'currency'>[]) => void;
   clearCart: () => void;
   getTotal: () => number;
   getItemCount: () => number;
@@ -41,7 +42,7 @@ export const useCart = create<CartStore>()(
         if (existing) {
           set({
             items: items.map((i) =>
-              i.id === item.id ? { ...i, quantity: i.quantity + 1 } : i
+              i.id === item.id ? { ...item, quantity: i.quantity + 1 } : i
             ),
           });
         } else {
@@ -63,6 +64,16 @@ export const useCart = create<CartStore>()(
             i.id === id ? { ...i, quantity } : i
           ),
         });
+      },
+
+      refreshPricing: (products) => {
+        const byId = new Map(products.map(product => [product.id, product]));
+        set(({ items }) => ({
+          items: items.map(item => {
+            const product = byId.get(item.id);
+            return product ? { ...item, price: product.price, currency: product.currency } : item;
+          }),
+        }));
       },
 
       clearCart: () => set({ items: [] }),

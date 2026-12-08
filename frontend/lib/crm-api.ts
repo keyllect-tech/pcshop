@@ -19,7 +19,10 @@ async function fetchCatalogPages<Row>(endpoint: URL): Promise<Row[]> {
   const rows: Row[] = [];
   for (let page = 1; ; page += 1) {
     endpoint.searchParams.set('page', String(page));
-    const response = await fetch(endpoint, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+    const response = await fetch(endpoint, {
+      cache: typeof window === 'undefined' ? 'force-cache' : 'no-store',
+      signal: AbortSignal.timeout(8000),
+    });
     if (!response.ok) throw new Error('CRM catalog is temporarily unavailable');
     const data: { results: Row[]; next: string | null } = await response.json();
     rows.push(...data.results);
@@ -71,8 +74,17 @@ export function getCrmCatalog() {
   return inFlight;
 }
 
+type CheckoutItem = {
+  product: number;
+  quantity: number;
+  expected_unit_price: string;
+  expected_currency: 'UZS' | 'USD';
+};
+
+export class CartPriceChangedError extends Error {}
+
 export async function checkoutCrm(
-  values: { name: string; phone: string; address: string; comment: string; items: Array<{ product: number; quantity: number }> },
+  values: { name: string; phone: string; address: string; comment: string; items: CheckoutItem[] },
   key: string,
 ) {
   const endpoint = new URL('../checkout/', crmCatalogUrl!);
@@ -81,6 +93,10 @@ export async function checkoutCrm(
     headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key },
     body: JSON.stringify(values),
   });
+  if (response.status === 409) {
+    const data: { error?: { code?: string } } = await response.json();
+    if (data.error?.code === 'cart_price_changed') throw new CartPriceChangedError();
+  }
   if (!response.ok) throw new Error('CRM did not accept the checkout request');
   const data: { number?: string } = await response.json();
   if (!data.number) throw new Error('The CRM order number is missing');

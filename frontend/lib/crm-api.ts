@@ -52,10 +52,13 @@ export function categoryBranch(categories: Category[], root: number): Set<number
 async function loadCatalog(): Promise<{ products: Product[]; categories: Category[] }> {
   const [rows, allCategories] = await Promise.all([
     fetchCatalogPages<CatalogRow>(new URL(crmCatalogUrl!)),
-    fetchCatalogPages<{ id: number; name: string; parent: number | null }>(new URL('../categories/', crmCatalogUrl!)),
+    fetchCatalogPages<{ id: number; name: string; parent: number | null; photo_url?: string | null }>(
+      new URL('../categories/', crmCatalogUrl!),
+    ),
   ]);
   const categories = allCategories.map(row => ({
     id: row.id, parent: row.parent, slug: 'crm-category-' + row.id, name_ru: row.name, name_uz: row.name,
+    photo_url: row.photo_url,
   }));
   const products: Product[] = rows.map(row => ({
     id: row.id, slug: 'crm-product-' + row.id, category_id: row.category_id ?? 0,

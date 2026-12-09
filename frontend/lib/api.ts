@@ -19,6 +19,7 @@ export const BASE_URL = rawBaseUrl;
 export interface Category {
   id: number;
   parent?: number | null;
+  photo_url?: string | null;
   name_ru: string;
   name_uz: string;
   slug: string;

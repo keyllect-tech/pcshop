@@ -7,7 +7,7 @@ import { motion, useInView, useScroll, useTransform } from 'framer-motion';
 import { ArrowRight, Cpu, Monitor, Headphones, Zap, Truck, Shield, Clock, ChevronRight, Star, Percent } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage';
 import { useCart } from '@/hooks/useCart';
-import { getCategories, getProducts, getImageUrl } from '@/lib/api';
+import { getCategories, getProducts, getImageUrl, type Category } from '@/lib/api';
 
 
 // Stats counter component
@@ -52,7 +52,7 @@ function StatCounter({ value, label }: { value: number; label: string }) {
 }
 
 // Category card component
-function CategoryCard({ category, index, productCount }: { category: { id: number; name_ru: string; name_uz: string; slug: string }; index: number; productCount: number }) {
+function CategoryCard({ category, index, productCount }: { category: Category; index: number; productCount: number }) {
   const { language } = useLanguage();
   const name = language === 'ru' ? category.name_ru : category.name_uz;
 
@@ -101,7 +101,9 @@ function CategoryCard({ category, index, productCount }: { category: { id: numbe
         >
           <div className="flex items-center gap-4">
             <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-red-500/20 to-red-600/10 flex items-center justify-center text-red-500 group-hover:from-red-500/30 group-hover:to-red-600/20 transition-all">
-              {categoryIcons[category.slug] || <Cpu className="w-8 h-8" />}
+              {category.photo_url
+                ? <Image src={category.photo_url} alt="" width={56} height={56} className="h-14 w-14 rounded-xl object-cover" />
+                : categoryIcons[category.slug] || <Cpu className="w-8 h-8" />}
             </div>
             <div>
               <h3 className="font-semibold text-white group-hover:text-red-500 transition-colors">{name}</h3>
@@ -284,7 +286,7 @@ function FAQItem({ question, answer }: { question: string; answer: string }) {
 
 export default function HomePage() {
   const { t, language } = useLanguage();
-  const [categories, setCategories] = useState<any[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [allProducts, setAllProducts] = useState<any[]>([]);
   const [tgLink, setTgLink] = useState('https://telegram.me/pcshop_uzz');
   const heroRef = useRef<HTMLDivElement>(null);

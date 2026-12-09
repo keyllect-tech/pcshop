@@ -584,6 +584,7 @@ export default function CatalogPage() {
                             : 'text-gray-400 hover:text-white hover:bg-white/5'
                         }`}
                       >
+                        {cat.photo_url && <Image src={cat.photo_url} alt="" width={24} height={24} className="mr-2 h-6 w-6 shrink-0 rounded object-cover" />}
                         {label}
                       </button>
                     ))}

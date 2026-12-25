@@ -1,11 +1,13 @@
-import type { Category, Product } from './api';
+import type { Category, ListingSeo, Product } from './api';
 
 export const crmCatalogUrl = process.env.NEXT_PUBLIC_CRM_CATALOG_URL
   ?? 'https://wandering-elsi-dus-28ce7dfb.apps.mistral.run/api/v1/storefront/catalog/';
-type CatalogRow = {
+type CatalogRow = ListingSeo & {
   id: number;
   name: string;
+  name_uz?: string;
   description: string;
+  description_uz?: string;
   category: string | null;
   category_id: number | null;
   unit_price: string;
@@ -13,6 +15,12 @@ type CatalogRow = {
   images: string[];
   available_stock: number;
   specifications: Record<string, string>;
+};
+
+type CategoryRow = ListingSeo & Pick<Category, 'parent' | 'photo_url' | 'description_ru' | 'description_uz'> & {
+  id: number;
+  name: string;
+  name_uz?: string;
 };
 
 async function fetchCatalogPages<Row>(endpoint: URL): Promise<Row[]> {
@@ -52,18 +60,20 @@ export function categoryBranch(categories: Category[], root: number): Set<number
 async function loadCatalog(): Promise<{ products: Product[]; categories: Category[] }> {
   const [rows, allCategories] = await Promise.all([
     fetchCatalogPages<CatalogRow>(new URL(crmCatalogUrl!)),
-    fetchCatalogPages<{ id: number; name: string; parent: number | null; photo_url?: string | null }>(
+    fetchCatalogPages<CategoryRow>(
       new URL('../categories/', crmCatalogUrl!),
     ),
   ]);
   const categories = allCategories.map(row => ({
-    id: row.id, parent: row.parent, slug: 'crm-category-' + row.id, name_ru: row.name, name_uz: row.name,
-    photo_url: row.photo_url,
+    ...row, slug: 'crm-category-' + row.id, name_ru: row.name, name_uz: row.name_uz || row.name,
+    description_uz: row.description_uz || row.description_ru,
   }));
   const products: Product[] = rows.map(row => ({
+    ...row,
     id: row.id, slug: 'crm-product-' + row.id, category_id: row.category_id ?? 0,
     category_slug: row.category_id ? 'crm-category-' + row.category_id : undefined,
-    name_ru: row.name, name_uz: row.name, description_ru: row.description, description_uz: row.description,
+    name_ru: row.name, name_uz: row.name_uz || row.name,
+    description_ru: row.description, description_uz: row.description_uz || row.description,
     price: Number(row.unit_price), currency: row.currency, old_price: null, stock: row.available_stock,
     specs: row.specifications, images: row.images, is_featured: false, is_new: false,
     is_weekly_offer: false, warranty_months: 0, brand: '', created_at: '',

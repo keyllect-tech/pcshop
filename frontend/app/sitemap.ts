@@ -1,5 +1,6 @@
 import { MetadataRoute } from 'next';
-import { getProducts } from '@/lib/api';
+import { getCategories, getProducts } from '@/lib/api';
+import { catalogListingPath } from '@/lib/catalog-seo.mjs';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://storepcshop.uz';
@@ -59,14 +60,23 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   try {
-    const products = await getProducts();
+    const [products, catalogCategories] = await Promise.all([getProducts(), getCategories()]);
+    const crmPages: MetadataRoute.Sitemap = [
+      ...catalogCategories.map(item => ({ item, type: 'category' as const })),
+      ...products.map(item => ({ item, type: 'product' as const })),
+    ].filter(({ item, type }) => item.slug?.startsWith(`crm-${type}-`)).flatMap(({ item, type }) => {
+      const russian = baseUrl + catalogListingPath(type, item.slug, 'ru');
+      const uzbek = baseUrl + catalogListingPath(type, item.slug, 'uz');
+      return [{ url: russian }, ...(item.name_uz !== item.name_ru || item.description_uz !== item.description_ru
+        ? [{ url: uzbek }] : [])];
+    });
     const productPages = [];
 
     for (const product of (products || [])) {
       if (product.slug) {
         // Base product page
         const baseUrlForProduct = `${baseUrl}/product?slug=${product.slug}`;
-        productPages.push({
+        if (!product.slug.startsWith('crm-product-')) productPages.push({
           url: baseUrlForProduct,
           lastModified: product.created_at ? new Date(product.created_at) : new Date(),
           changeFrequency: 'weekly' as const,
@@ -98,7 +108,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }
     }
 
-    return [...staticPages, ...productPages, ...cityCategoryPages];
+    return [...staticPages, ...crmPages, ...productPages, ...cityCategoryPages];
   } catch (error) {
     console.error('Error generating dynamic sitemap:', error);
     return [...staticPages, ...cityCategoryPages];

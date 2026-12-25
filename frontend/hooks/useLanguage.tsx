@@ -34,7 +34,17 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const handleSetLanguage = (lang: Language) => {
     setLanguage(lang);
     localStorage.setItem('language', lang);
+    const current = new URL(window.location.href);
+    if (current.searchParams.get('slug')?.startsWith('crm-product-') ||
+        current.searchParams.get('category')?.startsWith('crm-category-')) {
+      current.searchParams.set('lang', lang);
+      window.location.assign(current);
+    }
   };
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
 
   const t = translations[language];
 

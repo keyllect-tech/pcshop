@@ -1,5 +1,6 @@
 'use client';
 import { categoryBranch } from '@/lib/crm-api';
+import { catalogListingPath, catalogMetadata } from '@/lib/catalog-seo.mjs';
 import type { Category } from '@/lib/api';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -238,27 +239,23 @@ export default function CatalogPage() {
     }
   }, [searchParams]);
 
+  const category = categories.find(item => item.slug === selectedCategory || String(item.id) === selectedCategory);
+  const categoryName = language === 'uz' ? category?.name_uz : category?.name_ru;
+  const categoryDescription = language === 'uz' ? category?.description_uz : category?.description_ru;
+
   useEffect(() => {
-    if (selectedCategory && categories.length > 0) {
-      const cat = categories.find(c => c.slug === selectedCategory);
-      if (cat) {
-        const catName = language === 'ru' ? cat.name_ru : cat.name_uz;
-        document.title = `${catName} купить в Ташкенте по выгодным ценам | PcShop_uz`;
-        
-        const descMeta = document.querySelector('meta[name="description"]');
-        if (descMeta) {
-          descMeta.setAttribute('content', `Широкий ассортимент товаров в категории ${catName}. Купить с гарантией и быстрой доставкой по Ташкенту и Узбекистану.`);
-        }
-        
-        const keywordsMeta = document.querySelector('meta[name="keywords"]');
-        if (keywordsMeta) {
-          keywordsMeta.setAttribute('content', `${catName}, купить ${catName} Ташкент, комплектующие для ПК в Узбекистане, PcShop_uz`);
-        }
-      }
-    } else {
-      document.title = 'Каталог комплектующих для ПК и игровых компьютеров | PcShop_uz';
-    }
-  }, [selectedCategory, categories, language]);
+    if (!category) return;
+    const metadata = catalogMetadata(category, language);
+    const previousTitle = document.title;
+    const descriptionTag = document.querySelector('meta[name="description"]');
+    const previousDescription = descriptionTag?.getAttribute('content') ?? '';
+    document.title = metadata.title;
+    descriptionTag?.setAttribute('content', metadata.description);
+    return () => {
+      document.title = previousTitle;
+      descriptionTag?.setAttribute('content', previousDescription);
+    };
+  }, [category, language]);
 
   const formatPrice = (price: number, currency?: 'UZS' | 'USD') => {
     return price.toLocaleString('ru-RU') + ' ' + (currency === 'USD' ? 'USD' : t.currency);
@@ -268,7 +265,7 @@ export default function CatalogPage() {
     setSelectedCategory(slug);
     setCurrentPage(1);
     if (slug) {
-      router.push(`/catalog?category=${slug}`, { scroll: false });
+      router.push(catalogListingPath('category', slug, language), { scroll: false });
     } else {
       router.push('/catalog', { scroll: false });
     }
@@ -324,7 +321,7 @@ export default function CatalogPage() {
           viewMode === 'list' ? 'flex' : ''
         }`}
       >
-        <Link href={`/product?slug=${product.slug}`} className={viewMode === 'list' ? 'flex w-full' : 'block'}>
+        <Link href={catalogListingPath('product', product.slug, language)} className={viewMode === 'list' ? 'flex w-full' : 'block'}>
           {/* Image */}
           <div className={`relative overflow-hidden bg-gradient-to-br from-neutral-800 to-neutral-900 ${
             viewMode === 'list' ? 'w-48 flex-shrink-0' : 'aspect-square'
@@ -444,7 +441,8 @@ export default function CatalogPage() {
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
           <div>
-            <h1 className="text-2xl md:text-3xl font-bold text-white mb-2">{t.nav.catalog}</h1>
+            <h1 className="text-2xl md:text-3xl font-bold text-white mb-2">{categoryName || t.nav.catalog}</h1>
+            {categoryDescription && <p className="mb-2 whitespace-pre-line text-gray-300">{categoryDescription}</p>}
             <p className="text-gray-400">
               {filteredProducts.length} {language === 'ru' ? 'товаров' : 'ta mahsulot'}
               {activeFiltersCount > 0 && ` (${activeFiltersCount} ${language === 'ru' ? 'фильтров' : 'ta filtr'})`}
@@ -575,9 +573,14 @@ export default function CatalogPage() {
                       {language === 'ru' ? 'Все категории' : 'Barcha kategoriyalar'}
                     </button>
                     {categoryLinks.map(({ category: cat, label }) => (
-                      <button
+                      <a
                         key={cat.id}
-                        onClick={() => handleCategoryChange(cat.slug)}
+                        href={catalogListingPath('category', cat.slug, language)}
+                        onClick={(event) => {
+                          if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                          event.preventDefault();
+                          handleCategoryChange(cat.slug);
+                        }}
                         className={`w-full text-left px-3 py-3 rounded-lg text-sm transition-colors min-h-[44px] flex items-center ${
                           selectedCategory === cat.slug
                             ? 'bg-red-500/10 text-red-500 font-medium'
@@ -586,7 +589,7 @@ export default function CatalogPage() {
                       >
                         {cat.photo_url && <Image src={cat.photo_url} alt="" width={24} height={24} className="mr-2 h-6 w-6 shrink-0 rounded object-cover" />}
                         {label}
-                      </button>
+                      </a>
                     ))}
                   </div>
                 </div>

@@ -16,7 +16,14 @@ if (typeof window !== 'undefined') {
 
 export const BASE_URL = rawBaseUrl;
 
-export interface Category {
+export interface ListingSeo {
+  seo_title_ru?: string;
+  seo_title_uz?: string;
+  seo_description_ru?: string;
+  seo_description_uz?: string;
+}
+
+export interface Category extends ListingSeo {
   id: number;
   parent?: number | null;
   photo_url?: string | null;
@@ -27,7 +34,7 @@ export interface Category {
   description_uz?: string;
 }
 
-export interface Product {
+export interface Product extends ListingSeo {
   id: number;
   category_id: number;
   category_slug?: string;

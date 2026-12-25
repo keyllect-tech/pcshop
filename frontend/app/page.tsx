@@ -8,6 +8,7 @@ import { ArrowRight, Cpu, Monitor, Headphones, Zap, Truck, Shield, Clock, Chevro
 import { useLanguage } from '@/hooks/useLanguage';
 import { useCart } from '@/hooks/useCart';
 import { getCategories, getProducts, getImageUrl, type Category } from '@/lib/api';
+import { catalogListingPath } from '@/lib/catalog-seo.mjs';
 
 
 // Stats counter component
@@ -93,7 +94,7 @@ function CategoryCard({ category, index, productCount }: { category: Category; i
       transition={{ delay: index * 0.05 }}
       viewport={{ once: true }}
     >
-      <Link href={`/catalog?category=${category.slug}`}>
+      <Link href={catalogListingPath('category', category.slug, language)}>
         <motion.div
           whileHover={{ scale: 1.02, y: -5 }}
           whileTap={{ scale: 0.98 }}
@@ -141,7 +142,7 @@ function ProductCard({ product, index }: { product: any; index: number }) {
       transition={{ delay: index * 0.1 }}
       viewport={{ once: true }}
     >
-      <Link href={`/product?slug=${product.slug}`}>
+      <Link href={catalogListingPath('product', product.slug, language)}>
         <motion.div
           whileHover={{ y: -5 }}
           className="group bg-neutral-900 rounded-2xl overflow-hidden border border-gray-800 hover:border-red-500/50 transition-all duration-300"

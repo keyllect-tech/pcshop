@@ -11,9 +11,11 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage';
 import { useCart } from '@/hooks/useCart';
+import { catalogListingPath, catalogMetadata } from '@/lib/catalog-seo.mjs';
+import type { ListingSeo } from '@/lib/api';
 import { getProductBySlug, getSimilarProducts, getReviews, getImageUrl, getCategoryFallbackImage } from '@/lib/api';
 
-interface Product {
+interface Product extends ListingSeo {
   currency?: 'UZS' | 'USD';
   id: number;
   category_id: number;
@@ -78,8 +80,6 @@ export default function ProductPage({ overrideSlug }: { overrideSlug?: string })
 
         if (productData) {
           setProduct(productData);
-          const name = language === 'ru' ? productData.name_ru : productData.name_uz;
-          document.title = `${name} | PcShop_uz`;
 
           // Fetch similar products and reviews in parallel
           const [similarData, reviewsData] = await Promise.all([
@@ -101,10 +101,17 @@ export default function ProductPage({ overrideSlug }: { overrideSlug?: string })
   }, [slug]);
 
   useEffect(() => {
-    if (product) {
-      const name = language === 'ru' ? product.name_ru : product.name_uz;
-      document.title = `${name} | PcShop_uz`;
-    }
+    if (!product) return;
+    const metadata = catalogMetadata(product, language);
+    const previousTitle = document.title;
+    const descriptionTag = document.querySelector('meta[name="description"]');
+    const previousDescription = descriptionTag?.getAttribute('content') ?? '';
+    document.title = metadata.title;
+    descriptionTag?.setAttribute('content', metadata.description);
+    return () => {
+      document.title = previousTitle;
+      descriptionTag?.setAttribute('content', previousDescription);
+    };
   }, [product, language]);
 
   const formatPrice = (price: number, currency?: 'UZS' | 'USD') => {
@@ -636,7 +643,7 @@ function SimilarProductCard({ product, index }: { product: Product; index: numbe
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: index * 0.1 }}
     >
-      <Link href={`/product?slug=${product.slug}`}>
+      <Link href={catalogListingPath('product', product.slug, language)}>
         <div className="group bg-neutral-900 rounded-xl overflow-hidden border border-gray-800 hover:border-red-500/50 transition-all">
           <div className="relative aspect-square bg-neutral-800">
             {product.images?.[0] ? (

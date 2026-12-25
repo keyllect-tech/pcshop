@@ -1,11 +1,37 @@
-import { catalogListingPath, catalogMetadata } from '../frontend/lib/catalog-seo.mjs';
+/** @typedef {{ name_ru: string, name_uz: string, description_ru?: string, description_uz?: string, seo_title_ru?: string, seo_title_uz?: string, seo_description_ru?: string, seo_description_uz?: string }} LocalizedListing */
+
+/** @param {LocalizedListing} listing @param {'ru' | 'uz'} language */
+export function catalogMetadata(listing, language) {
+  const name = (language === 'uz' ? listing.name_uz : listing.name_ru) || listing.name_ru;
+  const description = language === 'uz' ? listing.description_uz : listing.description_ru;
+  return {
+    title: listing[`seo_title_${language}`] || `${name} | StorePCShop`,
+    description: (listing[`seo_description_${language}`] || description || name).replace(/\s+/g, ' ').trim().slice(0, 320),
+  };
+}
+
+/** @param {'product' | 'category'} type @param {string} slug @param {'ru' | 'uz'} language */
+export function catalogListingPath(type, slug, language) {
+  return type === 'product'
+    ? `/product?slug=${encodeURIComponent(slug)}&lang=${language}`
+    : `/catalog?category=${encodeURIComponent(slug)}&lang=${language}`;
+}
 
 const site = 'https://storepcshop.uz';
 const defaultCatalog = 'https://wandering-elsi-dus-28ce7dfb.apps.mistral.run/api/v1/storefront/catalog/';
 const escaped = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const escapeHtml = text => text.replace(/[&<>"']/g, character => escaped[character]);
 
-export async function onRequestGet({ request, env, next }) {
+export default {
+  fetch(request, env) {
+    const next = () => env.ASSETS.fetch(request);
+    const pathname = new URL(request.url).pathname.replace(/\/$/, '');
+    if (request.method !== 'GET' || !['/product', '/catalog'].includes(pathname)) return next();
+    return renderListingMetadata({ request, env, next });
+  },
+};
+
+async function renderListingMetadata({ request, env, next }) {
   const url = new URL(request.url);
   if (request.headers.get('RSC') === '1' || url.searchParams.has('_rsc')) return next();
   const isProduct = url.pathname.replace(/\/$/, '') === '/product';
